@@ -22,7 +22,7 @@ The owner works on **Windows**. Keep scripts and instructions cross-platform (no
 
 ## Commands
 
-`npm install` · `npm run dev` · `npm run build` · `npm start`
+`npm install` · `npm run dev` · `npm run build` · `npm start` · `npm test` (Vitest) · `npm run typecheck`
 
 Environment (`.env.local`, copy from `.env.example`): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 (a legacy anon key should also work in that variable), optional `NEXT_PUBLIC_SITE_URL`.
@@ -37,7 +37,7 @@ The app builds and runs. As of 2 Nov 2026:
 - The manual checklist below passes against a local Supabase (ports 544xx, see `supabase/config.toml`): capture, triage,
   item edits and notes, promotion, releases, and Work/Personal separation. Sign-out and sign-in again was not re-tested.
 - The migrations are covered by the checks in `supabase/tests/` (`10_` for 0001, `20_` for 0002; real PostgreSQL, stand-in `auth` schema).
-- `lib/parse-capture.ts` and `lib/changelog.ts` were tested directly (cases under Tests). No unit-test runner is set up.
+- `lib/parse-capture.ts`, `lib/changelog.ts` and `lib/search.ts` have Vitest tests in `tests/` (`npm test`).
 - The lockfile is committed. `@supabase/ssr` and `@supabase/supabase-js` are still `"latest"`; consider pinning.
 
 ### Known rough edges
@@ -103,7 +103,7 @@ Invariants to preserve:
 ## Tests
 
 - Database: see the header of `supabase/tests/10_schema_and_rls.test.sql`. It needs an empty local database and must never be run against the real project.
-- Parser and changelog cases worth turning into unit tests once a runner is chosen (none is set up):
+- Unit tests (Vitest, `tests/`) cover these parser and changelog cases:
   `bug: login fails #acme !high ~m // notes` parses to bug, ACME, high, m, with the notes as description;
   `Note: remember x` stays an idea with its title intact; `#nope` stays in the title; `https://x.com/a` is not split;
   flags inside the `//` part are ignored; the changelog heading reads `## 1.2.0 – Name (1 Nov 2026)` with New, Changed, Fixed sections.
