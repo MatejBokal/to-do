@@ -52,9 +52,14 @@ function withParams(path: string, params: Record<string, string | undefined>): s
 
 const GROUP_ORDER: Status[] = ['in_progress', 'planned', 'triaged', 'inbox', 'done', 'parked', 'rejected'];
 
-/** Quotes a value for a PostgREST `or()` filter, where commas and parentheses would otherwise end it. */
+/**
+ * Builds an `ilike` pattern for a PostgREST `or()` filter. The person's text is matched literally, so
+ * `%`, `_` and `\` are escaped for LIKE first. The whole pattern is then quoted, because commas and
+ * parentheses would otherwise end the filter, which means `\` and `"` are escaped again for the quoting.
+ */
 function orPattern(q: string): string {
-  return `"%${q.replace(/[\\"]/g, '\\$&')}%"`;
+  const like = q.replace(/[\\%_]/g, '\\$&');
+  return `"%${like.replace(/[\\"]/g, '\\$&')}%"`;
 }
 
 export default async function ItemsView({

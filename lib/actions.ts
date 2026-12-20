@@ -152,6 +152,7 @@ export async function updateItem(formData: FormData): Promise<void> {
   // A release belongs to one product, so changing the product clears the release.
   const productId = optional(formData.get('product_id'));
   const releaseId = productId === current.product_id ? optional(formData.get('release_id')) : null;
+  if (releaseId && type === 'idea') back(formData, 'An idea cannot be in a release. Promote it first, or remove the release.');
 
   const { error } = await supabase
     .from('items')
@@ -281,12 +282,13 @@ export async function assignToRelease(formData: FormData): Promise<void> {
   if (!itemId || !releaseId) return;
 
   const supabase = await createClient();
-  const { data: current } = await supabase.from('items').select('status').eq('id', itemId).maybeSingle();
+  const { data: current } = await supabase.from('items').select('status, type').eq('id', itemId).maybeSingle();
   if (!current) fail('Item not found');
+  if (current.type === 'idea') back(formData, 'Ideas cannot be added to a release. Promote it first.');
 
   const status = current.status === 'inbox' || current.status === 'triaged' ? 'planned' : current.status;
   const { error } = await supabase.from('items').update({ release_id: releaseId, status }).eq('id', itemId);
-  if (error) fail(error.message);
+  if (error) back(formData, error.message);
   refresh();
 }
 
@@ -300,24 +302,17 @@ export async function removeFromRelease(formData: FormData): Promise<void> {
   refresh();
 }
 
-/** Marks a release as shipped and closes every item in it that is still open. */
+/**
+ * Marks a release as shipped and closes every item in it that is still open. Both changes happen in one
+ * database transaction (see 0002_release_rules.sql), so a failure cannot leave a shipped release with open items.
+ */
 export async function markReleased(formData: FormData): Promise<void> {
   const releaseId = text(formData.get('release_id'));
   if (!releaseId) return;
 
   const supabase = await createClient();
-  const { error } = await supabase
-    .from('releases')
-    .update({ status: 'released', released_at: new Date().toISOString() })
-    .eq('id', releaseId);
-  if (error) fail(error.message);
-
-  const { error: itemsError } = await supabase
-    .from('items')
-    .update({ status: 'done' })
-    .eq('release_id', releaseId)
-    .in('status', ['inbox', 'triaged', 'planned', 'in_progress']);
-  if (itemsError) fail(itemsError.message);
+  const { error } = await supabase.rpc('mark_release_shipped', { p_release_id: releaseId });
+  if (error) back(formData, error.message);
   refresh();
 }
 

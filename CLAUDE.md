@@ -36,14 +36,12 @@ The app builds and runs. As of 2 Nov 2026:
 - `npm run build` passes on Next.js 16.4 (Turbopack), and `tsc --noEmit` passes against the real types.
 - The manual checklist below passes against a local Supabase (ports 544xx, see `supabase/config.toml`): capture, triage,
   item edits and notes, promotion, releases, and Work/Personal separation. Sign-out and sign-in again was not re-tested.
-- `supabase/migrations/0001_init.sql` is covered by the 17 checks in `supabase/tests/` (real PostgreSQL 16, stand-in `auth` schema).
+- The migrations are covered by the checks in `supabase/tests/` (`10_` for 0001, `20_` for 0002; real PostgreSQL, stand-in `auth` schema).
 - `lib/parse-capture.ts` and `lib/changelog.ts` were tested directly (cases under Tests). No unit-test runner is set up.
 - The lockfile is committed. `@supabase/ssr` and `@supabase/supabase-js` are still `"latest"`; consider pinning.
 
 ### Known rough edges
 
-- Pressing `c` right after a capture types a "c" into the bar, because it stays focused after saving.
-- The "add to release" list on the releases page may offer ACME-2 ("Note: remember dark mode toggle"). Check its type: ideas must not be offered.
 - A stray `C:\Users\matej\package-lock.json` makes Next pick the wrong workspace root and warn on every build. Delete it or set `turbopack.root`.
 - `supabase/config.toml` still has `[inbucket]`, which the current Supabase CLI wants as `[local_smtp]`.
 - Auth: the magic link works in the browser that requested it. Cross-device needs the `token_hash` email template (see README).
@@ -54,7 +52,7 @@ The app builds and runs. As of 2 Nov 2026:
 
 ## Data model
 
-`supabase/migrations/0001_init.sql` is the source of truth.
+`supabase/migrations/` is the source of truth (`0001_init.sql`, then `0002_release_rules.sql`: ideas cannot join a release, and `mark_release_shipped()` ships a release and closes its items in one transaction).
 
 Space (work | personal) → Product (key such as ACME) → Item (bug | feature | idea | modification | task).
 Product → Release (version) ← `items.release_id`.

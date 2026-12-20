@@ -155,6 +155,7 @@ export default async function ReleasesPage({
               {planned && candidates.length > 0 ? (
                 <form action={assignToRelease} className="inline-form">
                   <input type="hidden" name="release_id" value={release.id} />
+                  <input type="hidden" name="return_to" value={returnTo} />
                   <select className="input" name="item_id" aria-label={`Add an item to ${release.version}`}>
                     {candidates.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -177,6 +178,7 @@ export default async function ReleasesPage({
                 {planned ? (
                   <form action={markReleased}>
                     <input type="hidden" name="release_id" value={release.id} />
+                    <input type="hidden" name="return_to" value={returnTo} />
                     <button className="btn btn--primary" type="submit" title={`Marks ${openCount} open item${openCount === 1 ? '' : 's'} as done`}>
                       Mark released
                     </button>
