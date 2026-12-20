@@ -5,7 +5,7 @@ import FilterForm from '@/components/FilterForm';
 import PriorityMark from '@/components/PriorityMark';
 import StatusSelect from '@/components/StatusSelect';
 import TypeMark from '@/components/TypeMark';
-import { getContext, rows } from '@/lib/data';
+import { fetchAll, getContext, rows } from '@/lib/data';
 import { timeAgo } from '@/lib/format';
 import { orPattern } from '@/lib/search';
 import {
@@ -34,6 +34,14 @@ import {
   type Item,
   type Status,
 } from '@/lib/types';
+
+/** What a list row shows. Descriptions are left out, since lists can hold thousands of rows. */
+const LIST_COLUMNS =
+  'id, space_id, product_id, number, type, title, status, priority, effort, source, release_id, assignee_id, created_at, updated_at';
+type ListItem = Omit<Item, 'description' | 'created_by' | 'completed_at'>;
+
+/** Rows drawn on one page. The rest are reached by filtering or by sorting the other way. */
+const DISPLAY_LIMIT = 500;
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -82,34 +90,41 @@ export default async function ItemsView({
   const sort = parseSort(first(filters.sort), first(filters.dir));
   const ungrouped = mode === 'inbox' || first(filters.group) === 'none';
 
-  let query = ctx.supabase.from('items').select('*').eq('space_id', ctx.space.id);
-  if (product) query = query.eq('product_id', product.id);
-  else if (productFilter === 'none') query = query.is('product_id', null);
-  else if (productFilter && ctx.products.some((p) => p.id === productFilter)) query = query.eq('product_id', productFilter);
+  // Built fresh for every page of results, because a query builder cannot be reused.
+  const buildQuery = () => {
+    let query = ctx.supabase.from('items').select(LIST_COLUMNS).eq('space_id', ctx.space.id);
+    if (product) query = query.eq('product_id', product.id);
+    else if (productFilter === 'none') query = query.is('product_id', null);
+    else if (productFilter && ctx.products.some((p) => p.id === productFilter)) query = query.eq('product_id', productFilter);
 
-  if (mode === 'inbox') {
-    query = query.eq('status', 'inbox');
-  } else if (status === 'all') {
-    // no status filter
-  } else if (status && isStatus(status)) {
-    query = query.eq('status', status);
-  } else {
-    query = query.in('status', OPEN_STATUSES);
-  }
-  if (type && isItemType(type)) query = query.eq('type', type);
-  if (priority && isPriority(priority)) query = query.eq('priority', priority);
-  if (effort === 'none') query = query.is('effort', null);
-  else if (effort && isEffort(effort)) query = query.eq('effort', effort);
-  if (releaseFilter === 'none') query = query.is('release_id', null);
-  else if (releaseFilter) query = query.eq('release_id', releaseFilter);
-  if (assignee === 'none') query = query.is('assignee_id', null);
-  else if (assignee) query = query.eq('assignee_id', assignee);
-  if (q) {
-    const pattern = orPattern(q);
-    query = query.or(`title.ilike.${pattern},description.ilike.${pattern},source.ilike.${pattern}`);
-  }
+    if (mode === 'inbox') {
+      query = query.eq('status', 'inbox');
+    } else if (status === 'all') {
+      // no status filter
+    } else if (status && isStatus(status)) {
+      query = query.eq('status', status);
+    } else {
+      query = query.in('status', OPEN_STATUSES);
+    }
+    if (type && isItemType(type)) query = query.eq('type', type);
+    if (priority && isPriority(priority)) query = query.eq('priority', priority);
+    if (effort === 'none') query = query.is('effort', null);
+    else if (effort && isEffort(effort)) query = query.eq('effort', effort);
+    if (releaseFilter === 'none') query = query.is('release_id', null);
+    else if (releaseFilter) query = query.eq('release_id', releaseFilter);
+    if (assignee === 'none') query = query.is('assignee_id', null);
+    else if (assignee) query = query.eq('assignee_id', assignee);
+    if (q) {
+      const pattern = orPattern(q);
+      query = query.or(`title.ilike.${pattern},description.ilike.${pattern},source.ilike.${pattern}`);
+    }
+    return query;
+  };
 
-  const fetched = rows<Item>((await query.order('created_at', { ascending: false }).limit(500)).data);
+  // Sorting needs every matching row, not only the newest ones, so read them all (up to a cap) and sort here.
+  const { rows: fetched, truncated } = await fetchAll<ListItem>((from, to) =>
+    buildQuery().order('created_at', { ascending: false }).order('id').range(from, to),
+  );
 
   // Releases for the filter menu as well as for the Release column.
   const releaseOptions = rows<{ id: string; version: string; product_id: string }>(
@@ -122,7 +137,10 @@ export default async function ItemsView({
     ).data,
   ).filter((r) => !product || r.product_id === product.id);
 
-  const items = sortItems(fetched, sort, { products: ctx.products, releases: releaseOptions, members: ctx.members });
+  const sorted = sortItems(fetched, sort, { products: ctx.products, releases: releaseOptions, members: ctx.members });
+
+  const items = sorted.slice(0, DISPLAY_LIMIT);
+  const total = truncated ? `more than ${fetched.length}` : String(fetched.length);
 
   const path = product ? `${base}/p/${product.key}` : mode === 'all' ? `${base}/all` : base;
 
@@ -143,13 +161,13 @@ export default async function ItemsView({
   // Status counts only when it differs from the default of showing open items.
   const filterCount = [type, status, priority, effort, productFilter, releaseFilter, assignee].filter(Boolean).length;
 
-  const groups: { status: Status | null; items: Item[] }[] = ungrouped
+  const groups: { status: Status | null; items: ListItem[] }[] = ungrouped
     ? [{ status: null, items }]
     : GROUP_ORDER.map((s) => ({ status: s as Status | null, items: items.filter((i) => i.status === s) })).filter(
         (g) => g.items.length > 0,
       );
 
-  function renderRow(item: Item) {
+  function renderRow(item: ListItem) {
     const ref = itemKey(item, ctx.products);
     const release = releaseOptions.find((r) => r.id === item.release_id);
     return (
@@ -368,6 +386,12 @@ export default async function ItemsView({
           </Link>
         ) : null}
       </FilterForm>
+
+      {sorted.length > items.length || truncated ? (
+        <p className="muted small" role="status">
+          Showing {items.length} of {total} items, sorted across all of them. Filter or sort the other way to reach the rest.
+        </p>
+      ) : null}
 
       {items.length === 0 ? (
         <div className="empty">

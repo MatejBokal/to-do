@@ -8,6 +8,32 @@ export function rows<T>(data: unknown): T[] {
   return Array.isArray(data) ? (data as T[]) : [];
 }
 
+export const PAGE_SIZE = 1000; // Supabase returns at most 1000 rows per request by default
+export const FETCH_CAP = 5000;
+
+/**
+ * Reads every row a query matches, one page at a time, up to `cap`. `page(from, to)` must run the same
+ * query, in a stable order, for that inclusive row range. `truncated` is true when more rows exist than were read.
+ */
+export async function fetchAll<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: unknown; error?: { message: string } | null }>,
+  cap: number = FETCH_CAP,
+  pageSize: number = PAGE_SIZE,
+): Promise<{ rows: T[]; truncated: boolean }> {
+  const all: T[] = [];
+  while (all.length < cap) {
+    const size = Math.min(pageSize, cap - all.length);
+    const { data, error } = await page(all.length, all.length + size - 1);
+    if (error) throw new Error(error.message);
+    const batch = rows<T>(data);
+    all.push(...batch);
+    if (batch.length < size) return { rows: all, truncated: false };
+  }
+  // The cap was reached exactly; one more row tells us whether anything was left out.
+  const { data } = await page(all.length, all.length);
+  return { rows: all, truncated: rows<T>(data).length > 0 };
+}
+
 /**
  * Everything a page inside a space needs: who is signed in, which spaces they have,
  * the current space, its products and its members. Cached per request, so the layout
