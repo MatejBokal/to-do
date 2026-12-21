@@ -41,48 +41,38 @@ export async function fetchAll<T>(
  */
 export const getContext = cache(async (slug: string) => {
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  const spacesQuery = () => supabase.from('spaces').select('id, name, slug, kind').order('created_at');
+
+  // Who is signed in and which spaces they can see do not depend on each other.
+  const [{ data: auth }, spacesResult] = await Promise.all([supabase.auth.getUser(), spacesQuery()]);
   const user = auth.user;
   if (!user) redirect('/login');
 
-  let spaces = rows<Space>((await supabase.from('spaces').select('id, name, slug, kind').order('created_at')).data);
+  let spaces = rows<Space>(spacesResult.data);
   if (spaces.length === 0) {
     // First sign-in: create the Work and Personal spaces.
     await supabase.rpc('ensure_default_spaces');
     // The abort signal stops Next from answering this GET with the identical, empty one made a moment ago.
-    spaces = rows<Space>(
-      (await supabase.from('spaces').select('id, name, slug, kind').order('created_at').abortSignal(new AbortController().signal)).data,
-    );
+    spaces = rows<Space>((await spacesQuery().abortSignal(new AbortController().signal)).data);
   }
 
   const space = spaces.find((s) => s.slug === slug);
   if (!space) notFound();
 
-  const products = rows<Product>(
-    (await supabase.from('products').select('*').eq('space_id', space.id).order('name')).data,
-  );
+  // Products and members both need only the space. Each member comes with their profile in the same request.
+  const [productsResult, membersResult] = await Promise.all([
+    supabase.from('products').select('*').eq('space_id', space.id).order('name'),
+    supabase.from('space_members').select('user_id, role, profiles(email, display_name)').eq('space_id', space.id),
+  ]);
+  const products = rows<Product>(productsResult.data);
 
-  const memberRows = rows<{ user_id: string; role: string }>(
-    (await supabase.from('space_members').select('user_id, role').eq('space_id', space.id)).data,
+  type Profile = { email: string | null; display_name: string | null };
+  const members: Member[] = rows<{ user_id: string; role: string; profiles: Profile | Profile[] | null }>(membersResult.data).map(
+    (m) => {
+      const profile = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
+      return { user_id: m.user_id, role: m.role, name: profile?.display_name || profile?.email || 'Unknown' };
+    },
   );
-  const profiles =
-    memberRows.length > 0
-      ? rows<{ id: string; email: string | null; display_name: string | null }>(
-          (
-            await supabase
-              .from('profiles')
-              .select('id, email, display_name')
-              .in(
-                'id',
-                memberRows.map((m) => m.user_id),
-              )
-          ).data,
-        )
-      : [];
-  const members: Member[] = memberRows.map((m) => {
-    const profile = profiles.find((p) => p.id === m.user_id);
-    return { user_id: m.user_id, role: m.role, name: profile?.display_name || profile?.email || 'Unknown' };
-  });
 
   return { supabase, user, spaces, space, products, members };
 });
