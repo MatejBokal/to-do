@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import CopyButton from '@/components/CopyButton';
 import TypeMark from '@/components/TypeMark';
-import { assignToRelease, createRelease, markReleased, removeFromRelease } from '@/lib/actions';
+import { assignToRelease, createRelease, deleteRelease, markReleased, removeFromRelease } from '@/lib/actions';
 import { buildChangelog } from '@/lib/changelog';
 import { getContext, rows } from '@/lib/data';
 import { formatDate } from '@/lib/format';
@@ -63,6 +63,7 @@ export default async function ReleasesPage({
           <Link href={`${base}/p/${product.key}/releases`} aria-current="page">
             Releases
           </Link>
+          <Link href={`${base}/p/${product.key}/edit`}>Edit</Link>
         </nav>
       </header>
 
@@ -186,6 +187,23 @@ export default async function ReleasesPage({
                 ) : null}
               </div>
             </div>
+
+            <details className="danger" style={{ margin: 0, padding: '10px 16px', borderTop: '1px solid var(--line)' }}>
+              <summary>Delete this release</summary>
+              <form action={deleteRelease}>
+                <input type="hidden" name="release_id" value={release.id} />
+                <input type="hidden" name="return_to" value={returnTo} />
+                <p className="muted small">
+                  {inRelease.length === 0
+                    ? 'This removes the release.'
+                    : `This removes the release. Its ${inRelease.length} item${inRelease.length === 1 ? '' : 's'} stay${inRelease.length === 1 ? 's' : ''}, with no release and the same status.`}
+                  {planned ? '' : ' Its changelog is lost, so copy it first.'} It cannot be undone.
+                </p>
+                <button className="btn btn--danger" type="submit">
+                  Delete release
+                </button>
+              </form>
+            </details>
           </section>
         );
       })}

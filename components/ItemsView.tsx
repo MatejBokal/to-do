@@ -223,6 +223,7 @@ export default async function ItemsView({
               {product.name}
             </h1>
             {product.description ? <p className="muted">{product.description}</p> : null}
+            {product.archived ? <p className="muted">This product is archived.</p> : null}
           </div>
           <div className="head-actions">
             <nav className="tabs" aria-label="Product views">
@@ -230,6 +231,7 @@ export default async function ItemsView({
                 Items
               </Link>
               <Link href={`${base}/p/${product.key}/releases`}>Releases</Link>
+              <Link href={`${base}/p/${product.key}/edit`}>Edit</Link>
             </nav>
             <Link className="btn" href={`${base}/new?product=${product.key}`}>
               New item

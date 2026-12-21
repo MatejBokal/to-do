@@ -36,7 +36,7 @@ The app builds and runs. As of 2 Nov 2026:
 - `npm run build` passes on Next.js 16.4 (Turbopack), and `tsc --noEmit` passes against the real types.
 - The manual checklist below passes against a local Supabase (ports 544xx, see `supabase/config.toml`): capture, triage,
   item edits and notes, promotion, releases, and Work/Personal separation. Sign-out and sign-in again was not re-tested.
-- The migrations are covered by the checks in `supabase/tests/` (`10_` for 0001, `20_` for 0002; real PostgreSQL, stand-in `auth` schema).
+- The migrations are covered by the checks in `supabase/tests/` (`10_` for 0001, `20_` for 0002, `30_` for product and release admin; real PostgreSQL, stand-in `auth` schema).
 - `lib/parse-capture.ts`, `lib/changelog.ts` and `lib/search.ts` have Vitest tests in `tests/` (`npm test`).
 - The lockfile is committed. `@supabase/ssr` and `@supabase/supabase-js` are pinned to exact versions; upgrade them on purpose, then run the build and tests.
 
@@ -75,7 +75,7 @@ Invariants to preserve:
 ## Code map
 
 - `app/` routes: `/login`, `/auth/confirm` (accepts `code` and `token_hash`), `/` (first space, or "No spaces yet"), `/s/[space]` (Inbox),
-  `/s/[space]/all`, `/s/[space]/p/[key]` (product items), `/s/[space]/p/[key]/releases`, `/s/[space]/i/[id]` (item), `/s/[space]/new-product`, `/s/[space]/new` (the New item form, optional `?product=KEY`).
+  `/s/[space]/all`, `/s/[space]/p/[key]` (product items), `/s/[space]/p/[key]/releases` (also deletes a release), `/s/[space]/p/[key]/edit` (rename, describe, archive or restore a product; the key never changes), `/s/[space]/i/[id]` (item), `/s/[space]/new-product`, `/s/[space]/new` (the New item form, optional `?product=KEY`).
 - `lib/actions.ts`: every server action.
 - `lib/data.ts`: `getContext(slug)` (cached per request: user, spaces, current space, products, members) and `rows<T>()`.
 - `lib/parse-capture.ts`: the quick-capture grammar. `lib/changelog.ts`: Markdown release notes. `lib/types.ts`: enums, labels, interfaces, `itemKey()`.
@@ -121,7 +121,7 @@ Invariants to preserve:
 
 ## Not built yet
 
-Board view, edit or archive a product, delete a release, more spaces, import from ClickUp, a public feedback form,
+Board view, more spaces, import from ClickUp, a public feedback form,
 an invite UI for a coworker (the README has the SQL).
 
 ## Housekeeping

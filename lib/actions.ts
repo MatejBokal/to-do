@@ -253,6 +253,39 @@ export async function createProduct(formData: FormData): Promise<void> {
   redirect(`/s/${spaceSlug}/p/${key}`);
 }
 
+/** Renames a product or changes its description. The key stays as it is, because every item reference uses it. */
+export async function updateProduct(formData: FormData): Promise<void> {
+  const id = text(formData.get('product_id'));
+  const name = text(formData.get('name'));
+  if (!id) fail('Missing product');
+  if (!name) back(formData, 'Give the product a name');
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from('products')
+    .update({ name, description: optional(formData.get('description')) })
+    .eq('id', id);
+  if (error) back(formData, error.message);
+  refresh();
+  redirect(returnPath(formData));
+}
+
+/**
+ * Hides a product from the sidebar, the capture bar and the pickers, or brings it back. Nothing is deleted:
+ * its items, releases and history stay, and the product page still opens from the sidebar's archive list.
+ */
+export async function setProductArchived(formData: FormData): Promise<void> {
+  const id = text(formData.get('product_id'));
+  const archived = text(formData.get('archived')) === 'true';
+  if (!id) fail('Missing product');
+
+  const supabase = await createClient();
+  const { error } = await supabase.from('products').update({ archived }).eq('id', id);
+  if (error) back(formData, error.message);
+  refresh();
+  redirect(returnPath(formData));
+}
+
 // ---------------------------------------------------------------------------
 // Releases
 // ---------------------------------------------------------------------------
@@ -271,6 +304,21 @@ export async function createRelease(formData: FormData): Promise<void> {
     planned_for: optional(formData.get('planned_for')),
   });
   if (error) back(formData, error.code === '23505' ? `Version ${version} already exists for this product` : error.message);
+  refresh();
+  redirect(returnPath(formData));
+}
+
+/**
+ * Deletes a release. Its items stay, with no release, and keep their status. The history records
+ * nothing for this, because the items did not change by choice.
+ */
+export async function deleteRelease(formData: FormData): Promise<void> {
+  const releaseId = text(formData.get('release_id'));
+  if (!releaseId) fail('Missing release');
+
+  const supabase = await createClient();
+  const { error } = await supabase.from('releases').delete().eq('id', releaseId);
+  if (error) back(formData, error.message);
   refresh();
   redirect(returnPath(formData));
 }
