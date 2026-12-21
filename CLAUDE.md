@@ -38,7 +38,7 @@ The app builds and runs. As of 2 Nov 2026:
   item edits and notes, promotion, releases, and Work/Personal separation. Sign-out and sign-in again was not re-tested.
 - The migrations are covered by the checks in `supabase/tests/` (`10_` for 0001, `20_` for 0002; real PostgreSQL, stand-in `auth` schema).
 - `lib/parse-capture.ts`, `lib/changelog.ts` and `lib/search.ts` have Vitest tests in `tests/` (`npm test`).
-- The lockfile is committed. `@supabase/ssr` and `@supabase/supabase-js` are still `"latest"`; consider pinning.
+- The lockfile is committed. `@supabase/ssr` and `@supabase/supabase-js` are pinned to exact versions; upgrade them on purpose, then run the build and tests.
 
 ### Known rough edges
 
