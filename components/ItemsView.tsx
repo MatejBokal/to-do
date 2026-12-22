@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import BulkBar from '@/components/BulkBar';
 import EffortMark from '@/components/EffortMark';
 import FilterForm from '@/components/FilterForm';
 import PriorityMark from '@/components/PriorityMark';
@@ -127,11 +128,11 @@ export default async function ItemsView({
   );
 
   // Releases for the filter menu as well as for the Release column.
-  const releaseOptions = rows<{ id: string; version: string; product_id: string }>(
+  const releaseOptions = rows<{ id: string; version: string; product_id: string; status: string }>(
     (
       await ctx.supabase
         .from('releases')
-        .select('id, version, product_id')
+        .select('id, version, product_id, status')
         .eq('space_id', ctx.space.id)
         .order('created_at', { ascending: false })
     ).data,
@@ -172,6 +173,16 @@ export default async function ItemsView({
     const release = releaseOptions.find((r) => r.id === item.release_id);
     return (
       <li className="row" key={item.id}>
+        {mode === 'inbox' ? (
+          <input
+            type="checkbox"
+            className="row__check"
+            form="bulk"
+            name="id"
+            value={item.id}
+            aria-label={`Select ${item.title}`}
+          />
+        ) : null}
         <TypeMark type={item.type} />
         <span className="key cell-key">{ref ?? '–'}</span>
         <Link href={`${base}/i/${item.id}`} className="row__title">
@@ -395,6 +406,17 @@ export default async function ItemsView({
         </p>
       ) : null}
 
+      {mode === 'inbox' && items.length > 0 ? (
+        <BulkBar
+          ids={items.map((i) => i.id)}
+          products={ctx.products.filter((p) => !p.archived).map((p) => ({ id: p.id, label: `${p.key} ${p.name}` }))}
+          releases={releaseOptions.flatMap((r) => {
+            const p = ctx.products.find((x) => x.id === r.product_id);
+            return r.status === 'planned' && p && !p.archived ? [{ id: r.id, label: `${p.key} ${r.version}` }] : [];
+          })}
+        />
+      ) : null}
+
       {items.length === 0 ? (
         <div className="empty">
           {mode === 'inbox' && !customised
@@ -409,8 +431,9 @@ export default async function ItemsView({
                 {STATUS_LABEL[group.status]} <span className="muted">{group.items.length}</span>
               </h2>
             ) : null}
-            <ul className="list">
+            <ul className={mode === 'inbox' ? 'list list--select' : 'list'}>
               <li className="row row--head">
+                {mode === 'inbox' ? <span /> : null}
                 <span />
                 {headCell('key', 'Key')}
                 {headCell('title', 'Title')}
