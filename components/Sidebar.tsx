@@ -17,6 +17,7 @@ export default function Sidebar({
   email: string;
 }) {
   const base = `/s/${space.slug}`;
+  const archived = products.filter((p) => p.archived);
 
   return (
     <aside className="sidebar">
@@ -54,6 +55,18 @@ export default function Sidebar({
           ))}
         <NavLink href={`${base}/new-product`}>New product</NavLink>
       </div>
+
+      {archived.length > 0 ? (
+        <details className="nav">
+          <summary className="nav-heading">Archived ({archived.length})</summary>
+          {archived.map((p) => (
+            <NavLink key={p.id} href={`${base}/p/${p.key}`}>
+              <span className="key">{p.key}</span>
+              {p.name}
+            </NavLink>
+          ))}
+        </details>
+      ) : null}
 
       <form action={signOut} className="signout">
         <span className="small muted" title={email}>

@@ -15,7 +15,7 @@ Next.js on Vercel, Supabase for the database and sign-in.
 ### 1. Supabase
 
 1. Create a project at supabase.com.
-2. Open **SQL Editor**, paste the contents of `supabase/migrations/0001_init.sql`, and run it.
+2. Open **SQL Editor** and run every file in `supabase/migrations/`, one at a time, in filename order.
 3. Go to **Authentication → URL Configuration**. Set **Site URL** to `http://localhost:3000` for now and add these to **Redirect URLs**:
    `http://localhost:3000/**` and, later, `https://YOUR-APP.vercel.app/**`.
 4. Go to **Project Settings → API Keys** and copy the project URL and the publishable key.
@@ -28,7 +28,8 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000 and sign in with your email. The first account gets the **Work** and **Personal** spaces.
+The sign-in form never creates accounts, so first add yourself in Supabase under **Authentication → Users → Add user**.
+Then open http://localhost:3000 and sign in. The first account to sign in gets the **Work** and **Personal** spaces.
 Then choose **New product** in the sidebar, give it a key like `ACME`, and press `c`.
 
 ### 3. Lock sign-ups

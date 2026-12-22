@@ -91,16 +91,33 @@ function compareValues<T extends string | number>(a: T | null, b: T | null, dir:
   return dir === 'asc' ? result : -result;
 }
 
-export function sortItems(
-  items: Item[],
+/** The fields sorting reads, so a list can load rows without their (large) descriptions. */
+export type SortableItem = Pick<
+  Item,
+  | 'product_id'
+  | 'number'
+  | 'created_at'
+  | 'updated_at'
+  | 'title'
+  | 'type'
+  | 'status'
+  | 'priority'
+  | 'effort'
+  | 'release_id'
+  | 'assignee_id'
+  | 'source'
+>;
+
+export function sortItems<T extends SortableItem>(
+  items: T[],
   sort: ListSort,
   lookup: { products: Product[]; releases: { id: string; version: string }[]; members: Member[] },
-): Item[] {
-  const keyOf = (i: Item): string | null => {
+): T[] {
+  const keyOf = (i: T): string | null => {
     const p = lookup.products.find((x) => x.id === i.product_id);
     return p && i.number ? `${p.key}-${String(i.number).padStart(6, '0')}` : null;
   };
-  const value = (i: Item): string | number | null => {
+  const value = (i: T): string | number | null => {
     switch (sort.field) {
       case 'created':
         return i.created_at;

@@ -50,6 +50,8 @@ export default function CaptureBar({ spaceSlug, productKeys }: { spaceSlug: stri
       const result = await captureItem(raw, spaceSlug, contextKey);
       if (result.ok) {
         setNote({ ok: true, message: `Saved ${result.label}` });
+        // Let go of the bar, so the next "c" opens it again instead of typing a letter into it.
+        inputRef.current?.blur();
       } else {
         setValue(raw);
         setNote({ ok: false, message: result.error });
@@ -72,6 +74,9 @@ export default function CaptureBar({ spaceSlug, productKeys }: { spaceSlug: stri
             className="capture__input"
             value={value}
             onChange={(e) => setValue(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') e.currentTarget.blur();
+            }}
             placeholder="Capture anything and press Enter"
             aria-label="Quick capture"
             autoComplete="off"

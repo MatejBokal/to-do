@@ -22,7 +22,7 @@ The owner works on **Windows**. Keep scripts and instructions cross-platform (no
 
 ## Commands
 
-`npm install` · `npm run dev` · `npm run build` · `npm start`
+`npm install` · `npm run dev` · `npm run build` · `npm start` · `npm test` (Vitest) · `npm run typecheck`
 
 Environment (`.env.local`, copy from `.env.example`): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 (a legacy anon key should also work in that variable), optional `NEXT_PUBLIC_SITE_URL`.
@@ -36,14 +36,12 @@ The app builds and runs. As of 2 Nov 2026:
 - `npm run build` passes on Next.js 16.4 (Turbopack), and `tsc --noEmit` passes against the real types.
 - The manual checklist below passes against a local Supabase (ports 544xx, see `supabase/config.toml`): capture, triage,
   item edits and notes, promotion, releases, and Work/Personal separation. Sign-out and sign-in again was not re-tested.
-- `supabase/migrations/0001_init.sql` is covered by the 17 checks in `supabase/tests/` (real PostgreSQL 16, stand-in `auth` schema).
-- `lib/parse-capture.ts` and `lib/changelog.ts` were tested directly (cases under Tests). No unit-test runner is set up.
-- The lockfile is committed. `@supabase/ssr` and `@supabase/supabase-js` are still `"latest"`; consider pinning.
+- The migrations are covered by the checks in `supabase/tests/` (`10_` for 0001, `20_` for 0002, `30_` for product and release admin; real PostgreSQL, stand-in `auth` schema).
+- `lib/parse-capture.ts`, `lib/changelog.ts` and `lib/search.ts` have Vitest tests in `tests/` (`npm test`).
+- The lockfile is committed. `@supabase/ssr` and `@supabase/supabase-js` are pinned to exact versions; upgrade them on purpose, then run the build and tests.
 
 ### Known rough edges
 
-- Pressing `c` right after a capture types a "c" into the bar, because it stays focused after saving.
-- The "add to release" list on the releases page may offer ACME-2 ("Note: remember dark mode toggle"). Check its type: ideas must not be offered.
 - A stray `C:\Users\matej\package-lock.json` makes Next pick the wrong workspace root and warn on every build. Delete it or set `turbopack.root`.
 - `supabase/config.toml` still has `[inbucket]`, which the current Supabase CLI wants as `[local_smtp]`.
 - Auth: the magic link works in the browser that requested it. Cross-device needs the `token_hash` email template (see README).
@@ -54,7 +52,7 @@ The app builds and runs. As of 2 Nov 2026:
 
 ## Data model
 
-`supabase/migrations/0001_init.sql` is the source of truth.
+`supabase/migrations/` is the source of truth (`0001_init.sql`, then `0002_release_rules.sql`: ideas cannot join a release, and `mark_release_shipped()` ships a release and closes its items in one transaction).
 
 Space (work | personal) → Product (key such as ACME) → Item (bug | feature | idea | modification | task).
 Product → Release (version) ← `items.release_id`.
@@ -77,7 +75,7 @@ Invariants to preserve:
 ## Code map
 
 - `app/` routes: `/login`, `/auth/confirm` (accepts `code` and `token_hash`), `/` (first space, or "No spaces yet"), `/s/[space]` (Inbox),
-  `/s/[space]/all`, `/s/[space]/p/[key]` (product items), `/s/[space]/p/[key]/releases`, `/s/[space]/i/[id]` (item), `/s/[space]/new-product`, `/s/[space]/new` (the New item form, optional `?product=KEY`).
+  `/s/[space]/all`, `/s/[space]/p/[key]` (product items), `/s/[space]/p/[key]/releases` (also deletes a release), `/s/[space]/p/[key]/edit` (rename, describe, archive or restore a product; the key never changes), `/s/[space]/i/[id]` (item), `/s/[space]/new-product`, `/s/[space]/new` (the New item form, optional `?product=KEY`).
 - `lib/actions.ts`: every server action.
 - `lib/data.ts`: `getContext(slug)` (cached per request: user, spaces, current space, products, members) and `rows<T>()`.
 - `lib/parse-capture.ts`: the quick-capture grammar. `lib/changelog.ts`: Markdown release notes. `lib/types.ts`: enums, labels, interfaces, `itemKey()`.
@@ -104,8 +102,9 @@ Invariants to preserve:
 
 ## Tests
 
+- CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to main: type check, Vitest and `next build`, plus the migrations and `supabase/tests/` on a throwaway PostgreSQL 16 service. A new migration is picked up by name, and a new `NN_*.test.sql` (NN from 10 to 99) by its file name; each test must end with `ALL TESTS PASSED`.
 - Database: see the header of `supabase/tests/10_schema_and_rls.test.sql`. It needs an empty local database and must never be run against the real project.
-- Parser and changelog cases worth turning into unit tests once a runner is chosen (none is set up):
+- Unit tests (Vitest, `tests/`) cover these parser and changelog cases:
   `bug: login fails #acme !high ~m // notes` parses to bug, ACME, high, m, with the notes as description;
   `Note: remember x` stays an idea with its title intact; `#nope` stays in the title; `https://x.com/a` is not split;
   flags inside the `//` part are ignored; the changelog heading reads `## 1.2.0 – Name (1 Nov 2026)` with New, Changed, Fixed sections.
@@ -123,7 +122,7 @@ Invariants to preserve:
 
 ## Not built yet
 
-Board view, edit or archive a product, delete a release, more spaces, import from ClickUp, a public feedback form,
+Board view, more spaces, import from ClickUp, a public feedback form,
 an invite UI for a coworker (the README has the SQL).
 
 ## Housekeeping
