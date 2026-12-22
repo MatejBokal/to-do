@@ -102,6 +102,7 @@ Invariants to preserve:
 
 ## Tests
 
+- CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to main: type check, Vitest and `next build`, plus the migrations and `supabase/tests/` on a throwaway PostgreSQL 16 service. A new migration is picked up by name, and a new `NN_*.test.sql` (NN from 10 to 99) by its file name; each test must end with `ALL TESTS PASSED`.
 - Database: see the header of `supabase/tests/10_schema_and_rls.test.sql`. It needs an empty local database and must never be run against the real project.
 - Unit tests (Vitest, `tests/`) cover these parser and changelog cases:
   `bug: login fails #acme !high ~m // notes` parses to bug, ACME, high, m, with the notes as description;
