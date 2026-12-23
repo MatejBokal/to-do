@@ -32,7 +32,7 @@ export default async function SpaceLayout({
       <div className="main">
         <CaptureBar
           spaceSlug={ctx.space.slug}
-          productKeys={ctx.products.filter((p) => !p.archived).map((p) => p.key)}
+          products={ctx.products.filter((p) => !p.archived).map((p) => ({ key: p.key, name: p.name }))}
         />
         <div className="content">{children}</div>
         {modal}
