@@ -94,6 +94,22 @@ export async function captureItem(
   return { ok: true, id: data.id as string, label };
 }
 
+/**
+ * Takes back a capture that was just saved. An item that has been changed since is left alone,
+ * so this can never throw away later work.
+ */
+export async function undoCapture(id: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const supabase = await createClient();
+  const { data: item } = await supabase.from('items').select('created_at, updated_at').eq('id', id).maybeSingle();
+  if (!item) return { ok: false, error: 'That item is already gone' };
+  if (item.updated_at !== item.created_at) return { ok: false, error: 'That item has changed since. Delete it from its page.' };
+
+  const { error } = await supabase.from('items').delete().eq('id', id);
+  if (error) return { ok: false, error: error.message };
+  refresh();
+  return { ok: true };
+}
+
 // ---------------------------------------------------------------------------
 // Items
 // ---------------------------------------------------------------------------
