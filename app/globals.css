@@ -515,6 +515,48 @@ p {
     display: none;
   }
 }
+/* Inbox rows have a checkbox in front, so every width gets one more column. */
+.list--select .row {
+  grid-template-columns: 16px 16px 76px minmax(0, 1fr) 76px 68px 72px 84px 132px;
+}
+.row__check {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+}
+@container (max-width: 760px) {
+  .list--select .row {
+    grid-template-columns: 16px 16px 72px minmax(0, 1fr) 72px 72px 124px;
+  }
+}
+@container (max-width: 560px) {
+  .list--select .row {
+    grid-template-columns: 16px 16px 70px minmax(0, 1fr) 120px;
+  }
+}
+.bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  margin-bottom: 8px;
+}
+.bulk__all {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-right: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.bulk__all input {
+  margin: 0;
+}
+.bulk .input {
+  width: auto;
+}
 .prio {
   display: inline-flex;
   align-items: center;

@@ -37,7 +37,7 @@ The app builds and runs. As of 2 Nov 2026:
 - The manual checklist below passes against a local Supabase (ports 544xx, see `supabase/config.toml`): capture, triage,
   item edits and notes, promotion, releases, and Work/Personal separation. Sign-out and sign-in again was not re-tested.
 - The migrations are covered by the checks in `supabase/tests/` (`10_` for 0001, `20_` for 0002, `30_` for product and release admin; real PostgreSQL, stand-in `auth` schema).
-- `lib/parse-capture.ts`, `lib/changelog.ts` and `lib/search.ts` have Vitest tests in `tests/` (`npm test`).
+- `lib/parse-capture.ts`, `lib/changelog.ts`, `lib/search.ts` and `lib/bulk.ts` have Vitest tests in `tests/` (`npm test`).
 - The lockfile is committed. `@supabase/ssr` and `@supabase/supabase-js` are pinned to exact versions; upgrade them on purpose, then run the build and tests.
 
 ### Known rough edges
@@ -80,7 +80,7 @@ Invariants to preserve:
 - `lib/data.ts`: `getContext(slug)` (cached per request: user, spaces, current space, products, members) and `rows<T>()`.
 - `lib/parse-capture.ts`: the quick-capture grammar. `lib/changelog.ts`: Markdown release notes. `lib/types.ts`: enums, labels, interfaces, `itemKey()`.
 - `lib/supabase/{server,proxy,env}.ts`: clients and session refresh.
-- `lib/list-filters.ts`: sort fields, default directions and the sort comparator for lists. `components/`: `ItemsView` (shared list for Inbox, All and product pages; every filter and the sort live in the URL, and `FilterForm` is the client toolbar that edits them), `ItemDetail` and `ItemDialog` (the item form, shown as a page or as a dialog over the list through the `@modal` slot), `CaptureBar`, `StatusSelect`, `NavLink`, `Sidebar`, `TypeMark`, `CopyButton`.
+- `lib/bulk.ts`: rules for changing several Inbox items at once (`components/BulkBar.tsx` is the bar, `bulkUpdateInbox` the action). `lib/list-filters.ts`: sort fields, default directions and the sort comparator for lists. `components/`: `ItemsView` (shared list for Inbox, All and product pages; every filter and the sort live in the URL, and `FilterForm` is the client toolbar that edits them), `ItemDetail` and `ItemDialog` (the item form, shown as a page or as a dialog over the list through the `@modal` slot), `CaptureBar`, `StatusSelect`, `NavLink`, `Sidebar`, `TypeMark`, `CopyButton`.
   Client components only where interaction needs them.
 
 ## Conventions and decisions to keep

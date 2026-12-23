@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { parseCapture } from '@/lib/parse-capture';
+import { BULK_LIMIT, planBulk, type BulkItem } from '@/lib/bulk';
 import {
   isEffort,
   isItemType,
@@ -180,6 +181,53 @@ export async function setStatus(id: string, status: string): Promise<void> {
   const { error } = await supabase.from('items').update({ status }).eq('id', id);
   if (error) fail(error.message);
   refresh();
+}
+
+/**
+ * Applies one change to several Inbox items. Items that have left the Inbox in the meantime are skipped.
+ * Returns the problem instead of redirecting, so the selection survives it.
+ */
+export async function bulkUpdateInbox(formData: FormData): Promise<{ ok: true } | { ok: false; error: string }> {
+  const ids = formData.getAll('id').filter((v): v is string => typeof v === 'string');
+  const status = optional(formData.get('status'));
+  const releaseId = optional(formData.get('release_id'));
+  if (status !== null && !isStatus(status)) return { ok: false, error: 'Invalid status' };
+  if (ids.length > BULK_LIMIT) return { ok: false, error: `Select at most ${BULK_LIMIT} items at a time` };
+
+  const supabase = await createClient();
+  const { data: found, error: readError } = await supabase
+    .from('items')
+    .select('id, type, product_id')
+    .in('id', ids)
+    .eq('status', 'inbox');
+  if (readError) return { ok: false, error: readError.message };
+  const items = (found ?? []) as BulkItem[];
+
+  let release: { id: string; product_id: string } | null = null;
+  if (releaseId) {
+    const { data } = await supabase.from('releases').select('id, product_id').eq('id', releaseId).maybeSingle();
+    if (!data) return { ok: false, error: 'Release not found' };
+    release = data as { id: string; product_id: string };
+  }
+
+  const plan = planBulk(items, { status, productId: optional(formData.get('product_id')), release });
+  if (!plan.ok) return plan;
+
+  const foundIds = items.map((i) => i.id);
+  // A release belongs to one product, so items that change product leave theirs first.
+  if (plan.changes.product_id && !plan.changes.release_id) {
+    const { error } = await supabase
+      .from('items')
+      .update({ release_id: null })
+      .in('id', foundIds)
+      .neq('product_id', plan.changes.product_id);
+    if (error) return { ok: false, error: error.message };
+  }
+
+  const { error } = await supabase.from('items').update(plan.changes).in('id', foundIds);
+  if (error) return { ok: false, error: error.message };
+  refresh();
+  return { ok: true };
 }
 
 /** Turns an idea into a feature (or another type) in place, so its history and comments stay with it. */
