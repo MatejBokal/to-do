@@ -80,7 +80,7 @@ Invariants to preserve:
 - `lib/data.ts`: `getContext(slug)` (cached per request: user, spaces, current space, products, members) and `rows<T>()`.
 - `lib/parse-capture.ts`: the quick-capture grammar. `lib/suggest.ts`: what the capture bar offers for `#`, `!` and `~`. `lib/changelog.ts`: Markdown release notes. `lib/types.ts`: enums, labels, interfaces, `itemKey()`.
 - `lib/supabase/{server,proxy,env}.ts`: clients and session refresh.
-- `lib/bulk.ts`: rules for changing several Inbox items at once (`components/BulkBar.tsx` is the bar, `bulkUpdateInbox` the action). `lib/list-filters.ts`: sort fields, default directions and the sort comparator for lists. `components/`: `ItemsView` (shared list for Inbox, All and product pages; every filter and the sort live in the URL, and `FilterForm` is the client toolbar that edits them), `ItemDetail` and `ItemDialog` (the item form, shown as a page or as a dialog over the list through the `@modal` slot), `CaptureBar`, `StatusSelect`, `NavLink`, `Sidebar`, `TypeMark`, `CopyButton`.
+- `lib/bulk.ts`: rules for changing several Inbox items at once (`components/BulkBar.tsx` is the bar, `bulkUpdateInbox` the action). `lib/list-filters.ts`: sort fields, default directions and the sort comparator for lists. `components/`: `ItemsView` (shared list for Inbox, All and product pages; every filter and the sort live in the URL, and `FilterForm` is the client toolbar that edits them), `ItemDetail` and `ItemDialog` (the item form, shown as a page or as a dialog over the list through the `@modal` slot), `CaptureBar`, `ListKeys` (j/k, x and e in lists), `StatusSelect`, `NavLink`, `Sidebar`, `TypeMark`, `CopyButton`.
   Client components only where interaction needs them.
 
 ## Conventions and decisions to keep
