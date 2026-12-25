@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import BulkBar from '@/components/BulkBar';
 import EffortMark from '@/components/EffortMark';
 import FilterForm from '@/components/FilterForm';
+import ListKeys from '@/components/ListKeys';
 import PriorityMark from '@/components/PriorityMark';
 import StatusSelect from '@/components/StatusSelect';
 import TypeMark from '@/components/TypeMark';
@@ -448,6 +449,8 @@ export default async function ItemsView({
           </section>
         ))
       )}
+
+      {items.length > 0 ? <ListKeys selectable={mode === 'inbox'} /> : null}
     </>
   );
 }

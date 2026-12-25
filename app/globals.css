@@ -592,6 +592,26 @@ p {
 .bulk .input {
   width: auto;
 }
+/* The row the keyboard is on. */
+.row:focus-within {
+  background: var(--bg);
+  box-shadow: inset 3px 0 0 var(--focus);
+}
+.keys-hint {
+  margin-top: 10px;
+}
+.keys-hint kbd {
+  font-family: var(--font-mono);
+  padding: 0 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+}
+/* No keyboard, no hint. */
+@media (hover: none) {
+  .keys-hint {
+    display: none;
+  }
+}
 .prio {
   display: inline-flex;
   align-items: center;
