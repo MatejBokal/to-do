@@ -41,6 +41,7 @@ export default function Sidebar({
           {inboxCount > 0 ? <span className="count">{inboxCount}</span> : null}
         </NavLink>
         <NavLink href={`${base}/all`}>All items</NavLink>
+        <NavLink href={`${base}/import`}>Import</NavLink>
       </nav>
 
       <div className="nav">
