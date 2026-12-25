@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { parseCapture } from '@/lib/parse-capture';
 import { BULK_LIMIT, planBulk, type BulkItem } from '@/lib/bulk';
+import { toImportItem, type ImportItem } from '@/lib/import';
 import {
   isEffort,
   isItemType,
@@ -290,6 +291,55 @@ export async function deleteItem(formData: FormData): Promise<void> {
   if (error) fail(error.message);
   refresh();
   redirect(`/s/${spaceSlug}`);
+}
+
+// ---------------------------------------------------------------------------
+// Import
+// ---------------------------------------------------------------------------
+
+/**
+ * Saves one batch of imported items. A task that is already in the space (same source) is skipped,
+ * so running an import again after a failure does not create copies.
+ */
+export async function importItems(
+  spaceSlug: string,
+  productId: string | null,
+  batch: unknown[],
+): Promise<{ ok: true; added: number; skipped: number } | { ok: false; error: string }> {
+  const items = batch.map(toImportItem).filter((i): i is ImportItem => i !== null);
+  if (items.length !== batch.length || items.length > 200) return { ok: false, error: 'Some rows could not be read' };
+
+  const supabase = await createClient();
+  const { data: space } = await supabase.from('spaces').select('id').eq('slug', spaceSlug).maybeSingle();
+  if (!space) return { ok: false, error: 'Space not found' };
+  if (productId) {
+    const { data } = await supabase.from('products').select('id').eq('id', productId).eq('space_id', space.id).maybeSingle();
+    if (!data) return { ok: false, error: 'Product not found' };
+  }
+
+  const sources = items.map((i) => i.source).filter((s): s is string => s !== null);
+  const known = new Set<string>();
+  // In pieces, because the list travels in the address of the request.
+  for (let at = 0; at < sources.length; at += 50) {
+    const { data, error } = await supabase
+      .from('items')
+      .select('source')
+      .eq('space_id', space.id)
+      .in('source', sources.slice(at, at + 50));
+    if (error) return { ok: false, error: error.message };
+    for (const row of (data ?? []) as { source: string }[]) known.add(row.source);
+  }
+
+  const fresh = items.filter((i) => !i.source || !known.has(i.source));
+  if (fresh.length > 0) {
+    const now = new Date().toISOString();
+    const { error } = await supabase.from('items').insert(
+      fresh.map((i) => ({ ...i, created_at: i.created_at ?? now, space_id: space.id, product_id: productId })),
+    );
+    if (error) return { ok: false, error: error.message };
+    refresh();
+  }
+  return { ok: true, added: fresh.length, skipped: items.length - fresh.length };
 }
 
 // ---------------------------------------------------------------------------

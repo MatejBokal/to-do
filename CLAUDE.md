@@ -78,7 +78,7 @@ Invariants to preserve:
   `/s/[space]/all`, `/s/[space]/p/[key]` (product items), `/s/[space]/p/[key]/releases` (also deletes a release), `/s/[space]/p/[key]/edit` (rename, describe, archive or restore a product; the key never changes), `/s/[space]/i/[id]` (item), `/s/[space]/new-product`, `/s/[space]/new` (the New item form, optional `?product=KEY`).
 - `lib/actions.ts`: every server action.
 - `lib/data.ts`: `getContext(slug)` (cached per request: user, spaces, current space, products, members) and `rows<T>()`.
-- `lib/parse-capture.ts`: the quick-capture grammar. `lib/suggest.ts`: what the capture bar offers for `#`, `!` and `~`. `lib/changelog.ts`: Markdown release notes. `lib/types.ts`: enums, labels, interfaces, `itemKey()`.
+- `lib/parse-capture.ts`: the quick-capture grammar. `lib/suggest.ts`: what the capture bar offers for `#`, `!` and `~`. `lib/changelog.ts`: Markdown release notes. `lib/import.ts`: CSV reading and ClickUp column, status and priority mapping for `/s/[space]/import` (`components/ImportForm.tsx`, `importItems`); items keep `source` = `ClickUp <task id>`, which is how a second run skips them. `lib/types.ts`: enums, labels, interfaces, `itemKey()`.
 - `lib/supabase/{server,proxy,env}.ts`: clients and session refresh.
 - `lib/bulk.ts`: rules for changing several Inbox items at once (`components/BulkBar.tsx` is the bar, `bulkUpdateInbox` the action). `lib/list-filters.ts`: sort fields, default directions and the sort comparator for lists. `components/`: `ItemsView` (shared list for Inbox, All and product pages; every filter and the sort live in the URL, and `FilterForm` is the client toolbar that edits them), `ItemDetail` and `ItemDialog` (the item form, shown as a page or as a dialog over the list through the `@modal` slot), `CaptureBar`, `ListKeys` (j/k, x and e in lists), `StatusSelect`, `NavLink`, `Sidebar`, `TypeMark`, `CopyButton`.
   Client components only where interaction needs them.
@@ -122,7 +122,7 @@ Invariants to preserve:
 
 ## Not built yet
 
-Board view, more spaces, import from ClickUp, a public feedback form,
+Board view, more spaces, a public feedback form,
 an invite UI for a coworker (the README has the SQL).
 
 ## Housekeeping

@@ -1156,3 +1156,25 @@ textarea.input {
 .menu__panel .input {
   width: 100%;
 }
+
+/* Import */
+.import {
+  max-width: 760px;
+}
+.import__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+.import__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.import__table th,
+.import__table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 6px 10px 6px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
